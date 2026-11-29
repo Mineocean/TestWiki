@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, renameSync, rmSync, rmdirSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { collectDocs, escapeHtml } from './docs-manifest.mjs'
+import { buildRenderedTemplate, collectDocs, escapeHtml } from './docs-manifest.mjs'
 
 const require = createRequire(import.meta.url)
 const checkOnly = process.argv.includes('--check-password')
@@ -28,7 +28,7 @@ if (!process.env.STATICRYPT_PASSWORD) {
 }
 
 if (!checkOnly) {
-  const template = 'src/staticrypt-template.html'
+  const renderedTemplate = buildRenderedTemplate()
   const cli = require.resolve('staticrypt/cli/index.js')
 
   for (const doc of protectedDocs) {
@@ -41,11 +41,13 @@ if (!checkOnly) {
     }
 
     const staging = mkdtempSync(join(dirname(target), '.encrypt-'))
+    const stagedTemplate = join(staging, 'template.html')
     const encrypted = join(staging, 'index.html')
     const title = escapeHtml(doc.title || doc.slug)
     const instructions = escapeHtml(doc.description || '此文档受密码保护。')
 
     try {
+      writeFileSync(stagedTemplate, renderedTemplate, 'utf8')
       const result = spawnSync(
         process.execPath,
         [
@@ -55,7 +57,7 @@ if (!checkOnly) {
           staging,
           '--short',
           '-t',
-          template,
+          stagedTemplate,
           '--template-title',
           title,
           '--template-instructions',
@@ -72,6 +74,7 @@ if (!checkOnly) {
       rmSync(target, { force: true })
       throw error
     } finally {
+      rmSync(stagedTemplate, { force: true })
       rmSync(encrypted, { force: true })
       rmdirSync(staging)
     }

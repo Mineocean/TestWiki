@@ -1,9 +1,11 @@
 ---
 import { getCollection, render } from 'astro:content'
+import Callout from '../../components/Callout.astro'
 import DocumentTable from '../../components/DocumentTable.astro'
 import DocsLayout from '../../layouts/DocsLayout.astro'
 import sidebar from '../../content/docs/_meta'
-import { assertValidSidebar } from '../../lib/sidebar'
+import { assertValidSidebar, getAdjacentDocs } from '../../lib/sidebar'
+import { siteConfig } from '../../site.config'
 
 export async function getStaticPaths() {
   const docs = await getCollection('docs')
@@ -17,6 +19,10 @@ export async function getStaticPaths() {
 const { doc } = Astro.props
 const { Content, headings } = await render(doc)
 const { title, description, protected: protectedPage } = doc.data
+const { prev, next } = getAdjacentDocs(sidebar, doc.id)
+const editUrl = doc.filePath
+  ? `${siteConfig.repoUrl}/edit/${siteConfig.repoBranch}/${doc.filePath.replace(/\\/g, '/')}`
+  : undefined
 ---
 <DocsLayout
   title={title}
@@ -24,6 +30,9 @@ const { title, description, protected: protectedPage } = doc.data
   sidebar={sidebar}
   headings={headings}
   protectedPage={protectedPage}
+  prev={prev}
+  next={next}
+  editUrl={editUrl}
 >
-  <Content components={{ table: DocumentTable }} />
+  <Content components={{ table: DocumentTable, Callout }} />
 </DocsLayout>

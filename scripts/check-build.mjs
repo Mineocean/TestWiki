@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { runInNewContext } from 'node:vm'
 import { brotliDecompressSync, gunzipSync } from 'node:zlib'
@@ -84,6 +84,17 @@ for (const doc of protectedDocs) {
 
 for (const route of ['/', ...publicDocs.map((doc) => doc.route)]) {
   assert(indexedRoutes.has(route), `Missing search index entry for ${route}`)
+}
+
+const sitemapPath = 'dist/sitemap.xml'
+if (existsSync(sitemapPath)) {
+  const sitemap = readFileSync(sitemapPath, 'utf8')
+  for (const doc of protectedDocs) {
+    assert(!sitemap.includes(`${doc.route}</loc>`), `Sitemap must exclude protected document ${doc.route}.`)
+  }
+  for (const doc of publicDocs) {
+    assert(sitemap.includes(`${doc.route}</loc>`), `Sitemap must include public document ${doc.route}.`)
+  }
 }
 
 console.log(

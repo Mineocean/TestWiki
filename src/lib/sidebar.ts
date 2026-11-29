@@ -6,7 +6,7 @@ export interface MetaItem {
 export interface MetaGroup {
   label: string
   slug?: string
-  items: MetaItem[]
+  items: MetaEntry[]
 }
 
 export type MetaEntry = MetaItem | MetaGroup
@@ -17,8 +17,35 @@ export interface SidebarValidationResult {
   unlistedSlugs: string[]
 }
 
+export interface AdjacentDocs {
+  prev?: MetaItem
+  next?: MetaItem
+}
+
+export function flattenSidebar(entries: MetaEntry[]): MetaItem[] {
+  const result: MetaItem[] = []
+  for (const entry of entries) {
+    if ('items' in entry) {
+      result.push(...flattenSidebar(entry.items))
+    } else {
+      result.push(entry)
+    }
+  }
+  return result
+}
+
 export function collectSidebarSlugs(entries: MetaEntry[]): string[] {
-  return entries.flatMap((entry) => ('items' in entry ? entry.items.map((item) => item.slug) : [entry.slug]))
+  return flattenSidebar(entries).map((item) => item.slug)
+}
+
+export function getAdjacentDocs(entries: MetaEntry[], currentSlug: string): AdjacentDocs {
+  const flat = flattenSidebar(entries)
+  const index = flat.findIndex((item) => item.slug === currentSlug)
+  if (index === -1) return {}
+  return {
+    prev: index > 0 ? flat[index - 1] : undefined,
+    next: index < flat.length - 1 ? flat[index + 1] : undefined,
+  }
 }
 
 export function validateSidebar(entries: MetaEntry[], availableSlugs: Iterable<string>): SidebarValidationResult {
@@ -85,14 +112,16 @@ export function renderSidebar(entries: MetaEntry[], currentPath?: string): strin
     return `<a href="${escapeHtml(path)}" class="${classes}"${selected}>${escapeHtml(item.label)}</a>`
   }
 
-  return entries
-    .map((entry) => {
-      if ('items' in entry) {
-        const groupId = escapeHtml(uniqueGroupId(entry))
-        const items = entry.items.map((item) => renderItem(item)).join('')
+  function renderEntries(list: MetaEntry[], depth: number): string {
+    return list
+      .map((entry) => {
+        if ('items' in entry) {
+          const groupId = escapeHtml(uniqueGroupId(entry))
+          const children = renderEntries(entry.items, depth + 1)
+          const groupClass = depth > 0 ? 'sidebar-group sidebar-subgroup' : 'sidebar-group'
 
-        return `
-        <div class="sidebar-group">
+          return `
+        <div class="${groupClass}">
           <button type="button" class="sidebar-group-title block-row" data-group="${groupId}" aria-expanded="true" aria-controls="group-${groupId}">
             ${escapeHtml(entry.label)}
             <svg class="sidebar-toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -100,15 +129,22 @@ export function renderSidebar(entries: MetaEntry[], currentPath?: string): strin
             </svg>
           </button>
           <div class="sidebar-items" id="group-${groupId}">
-            ${items}
+            ${children}
           </div>
         </div>`
-      }
+        }
 
-      return `
+        if (depth === 0) {
+          return `
       <div class="sidebar-group">
         ${renderItem(entry, true)}
       </div>`
-    })
-    .join('')
+        }
+
+        return renderItem(entry)
+      })
+      .join('')
+  }
+
+  return renderEntries(entries, 0)
 }

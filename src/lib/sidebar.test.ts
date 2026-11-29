@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest'
 import {
   assertValidSidebar,
   collectSidebarSlugs,
+  flattenSidebar,
+  getAdjacentDocs,
   renderSidebar,
   validateSidebar,
   type MetaEntry,
@@ -201,5 +203,52 @@ describe('validateSidebar', () => {
       { label: 'B', slug: 'getting-started' },
     ]
     expect(() => assertValidSidebar(duplicate, ['getting-started'])).toThrow(/duplicate slugs: getting-started/)
+  })
+
+  it('supports multi-level nested groups for rendering, flattening, and adjacent docs', () => {
+    const entries: MetaEntry[] = [
+      { label: '快速开始', slug: 'getting-started' },
+      {
+        label: '开发指南',
+        slug: 'dev',
+        items: [
+          { label: '架构设计', slug: 'dev/architecture' },
+          {
+            label: '进阶',
+            slug: 'advanced',
+            items: [
+              { label: '接口说明', slug: 'dev/api-reference' },
+              { label: '安全规范', slug: 'dev/security' },
+            ],
+          },
+        ],
+      },
+    ]
+
+    const html = renderSidebar(entries, '/docs/dev/api-reference')
+    expect(html).toContain('sidebar-subgroup')
+    expect(html).toContain('id="group-advanced"')
+    expect(html).toContain('aria-current="page">接口说明')
+
+    expect(flattenSidebar(entries).map((item) => item.slug)).toEqual([
+      'getting-started',
+      'dev/architecture',
+      'dev/api-reference',
+      'dev/security',
+    ])
+
+    expect(getAdjacentDocs(entries, 'getting-started')).toEqual({
+      prev: undefined,
+      next: { label: '架构设计', slug: 'dev/architecture' },
+    })
+    expect(getAdjacentDocs(entries, 'dev/api-reference')).toEqual({
+      prev: { label: '架构设计', slug: 'dev/architecture' },
+      next: { label: '安全规范', slug: 'dev/security' },
+    })
+    expect(getAdjacentDocs(entries, 'dev/security')).toEqual({
+      prev: { label: '接口说明', slug: 'dev/api-reference' },
+      next: undefined,
+    })
+    expect(getAdjacentDocs(entries, 'nonexistent')).toEqual({})
   })
 })

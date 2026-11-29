@@ -6,13 +6,14 @@ description: 安装依赖、启动开发服务并发布你的第一篇文档。
 ## 项目结构
 
 ```text
-public/                     站点标志、共享样式与主题脚本
+public/                     站点标志、主题脚本与托管响应头 _headers
 src/
-├── components/             工具栏、搜索对话框与文档表格
-├── content/docs/           MDX 文档及导航配置 _meta.ts
+├── components/             工具栏、搜索对话框、Callout 与文档表格
+├── content/docs/           MD/MDX 文档及导航配置 _meta.ts
 ├── layouts/                全站布局与文档布局
 ├── lib/                    文档导航与单元测试
-├── pages/                  首页、文档路由和 404
+├── pages/                  首页、文档路由、sitemap.xml 和 404
+├── styles/                 由 Astro 哈希打包的共享样式 sage.css
 └── staticrypt-template.html 密码页模板
 scripts/                    构建期加密与产物检查
 ```
@@ -48,11 +49,11 @@ npm run preview
 
 ## 主题切换
 
-站点默认跟随系统主题偏好（`prefers-color-scheme`）。点击工具栏右侧的主题按钮可手动切换亮色与暗色，选择会保存在当前浏览器。共享样式位于 `public/sage.css`。
+站点默认跟随系统主题偏好（`prefers-color-scheme`）。点击工具栏右侧的主题按钮可手动切换亮色与暗色，选择会保存在当前浏览器。共享样式位于 `src/styles/sage.css`，构建时自动压缩并附带内容哈希。
 
 ## 搜索
 
-点击工具栏中的搜索按钮，或使用 `Ctrl+K`（macOS 上为 `⌘K`）打开搜索。使用 Tab 在输入框、关闭按钮和结果之间移动，按 Esc 关闭搜索并返回原焦点。
+点击工具栏中的搜索按钮，或使用 `Ctrl+K`（macOS 上为 `⌘K`）打开搜索。支持使用 `↑` / `↓` 方向键选择结果并按 `Enter` 直达，按 `Esc` 关闭搜索并返回原焦点。
 
 [Pagefind](https://pagefind.app/) 按需加载构建生成的索引。索引收录标记为 `data-pagefind-body` 的正文，导航、页面目录和受保护正文均排除在外。
 

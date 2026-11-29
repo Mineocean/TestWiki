@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="{{SITE_LANG}}">
 <head>
   <meta charset="utf-8" />
-  <title>/*[|template_title|]*/ 0 | Sage</title>
+  <title>/*[|template_title|]*/ 0 | {{SITE_NAME}}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
   <meta name="robots" content="noindex" />
@@ -25,7 +25,7 @@
     html { background: #f7f6f3; color: #37352f; color-scheme: light; }
     html[data-theme='dark'] { background: #21201e; color: #edeae4; color-scheme: dark; }
   </style>
-  <link rel="stylesheet" href="/sage.css" />
+  <style>/*{{SITE_CSS}}*/</style>
   <script defer src="/theme.js"></script>
   <style>
     .locked-page {
@@ -70,12 +70,16 @@
 <body>
   <header class="site-header">
     <div class="site-header-start">
-      <a class="site-brand ghost-button" href="/"><img src="/sage.svg" alt="" width="24" height="24" /> Sage</a>
+      <a class="site-brand ghost-button" href="/"><img src="/sage.svg" alt="" width="24" height="24" /> {{SITE_NAME}}</a>
       <span class="site-context">/*[|template_title|]*/ 0</span>
     </div>
     <button class="ghost-button" data-theme-toggle type="button" aria-label="切换至暗色模式" aria-pressed="false">
-      <span class="theme-icon-sun" aria-hidden="true">☀</span>
-      <span class="theme-icon-moon" aria-hidden="true">☾</span>
+      <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z" />
+      </svg>
+      <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 13a9 9 0 1 1-10-10 7 7 0 0 0 10 10Z" />
+      </svg>
     </button>
   </header>
 

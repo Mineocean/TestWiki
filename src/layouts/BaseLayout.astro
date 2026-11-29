@@ -1,4 +1,5 @@
 ---
+import '../styles/sage.css'
 import SearchDialog from '../components/SearchDialog.astro'
 import { siteConfig } from '../site.config'
 
@@ -8,6 +9,8 @@ interface Props {
   noIndex?: boolean
 }
 const { title, description, noIndex = false } = Astro.props
+const baseOrigin = Astro.site?.toString() || siteConfig.siteUrl || undefined
+const canonicalUrl = !noIndex && baseOrigin ? new URL(Astro.url.pathname, baseOrigin).toString() : undefined
 ---
 <!DOCTYPE html>
 <html lang={siteConfig.lang}>
@@ -18,6 +21,13 @@ const { title, description, noIndex = false } = Astro.props
     <title>{title}</title>
     {description && <meta name="description" content={description} />}
     {noIndex && <meta name="robots" content="noindex" />}
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:site_name" content={siteConfig.name} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    {description && <meta property="og:description" content={description} />}
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/sage.svg" />
     <script is:inline>
       (() => {
@@ -37,7 +47,6 @@ const { title, description, noIndex = false } = Astro.props
       html { background: #f7f6f3; color: #37352f; color-scheme: light; }
       html[data-theme='dark'] { background: #21201e; color: #edeae4; color-scheme: dark; }
     </style>
-    <link rel="stylesheet" href="/sage.css" />
     <script is:inline defer src="/theme.js"></script>
   </head>
   <body>

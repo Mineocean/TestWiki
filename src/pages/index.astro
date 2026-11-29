@@ -3,10 +3,10 @@ import { getCollection } from 'astro:content'
 import DocsLayout from '../layouts/DocsLayout.astro'
 import Icon from '../components/Icon.astro'
 import sidebar from '../content/docs/_meta'
-import { assertValidSidebar } from '../lib/sidebar'
+import { assertValidSidebar, flattenSidebar } from '../lib/sidebar'
 import { siteConfig } from '../site.config'
 
-const docs = sidebar.flatMap((entry) => ('items' in entry ? entry.items : [entry]))
+const docs = flattenSidebar(sidebar)
 const collection = await getCollection('docs')
 const docMap = new Map(collection.map((entry) => [entry.id, entry.data]))
 assertValidSidebar(sidebar, docMap.keys())

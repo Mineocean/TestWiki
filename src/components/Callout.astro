@@ -1,0 +1,72 @@
+---
+import Icon from './Icon.astro'
+
+type CalloutType = 'info' | 'tip' | 'warning' | 'danger'
+
+interface Props {
+  type?: CalloutType
+  title?: string
+}
+
+const defaultTitles: Record<CalloutType, string> = {
+  info: '说明',
+  tip: '提示',
+  warning: '注意',
+  danger: '警告',
+}
+
+const { type = 'info', title = defaultTitles[type] } = Astro.props
+---
+<aside class:list={['callout', `callout-${type}`]} role="note" aria-label={title}>
+  <div class="callout-title">
+    <Icon name={type} />
+    <span>{title}</span>
+  </div>
+  <div class="callout-body">
+    <slot />
+  </div>
+</aside>
+
+<style>
+  .callout {
+    margin-block: var(--spacing-16);
+    padding: var(--spacing-12) var(--spacing-16);
+    border: 1px solid var(--callout-border, var(--color-hairline));
+    border-left: 3px solid var(--callout-accent, var(--color-link-blue));
+    border-radius: var(--radius);
+    background: var(--callout-bg, var(--color-hover-grey));
+    font-size: var(--text-body);
+  }
+  .callout-title {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    margin-bottom: var(--spacing-4);
+    font-weight: 600;
+    color: var(--callout-accent, var(--color-ink));
+  }
+  .callout-body :global(> *:first-child) { margin-top: 0; }
+  .callout-body :global(> *:last-child) { margin-bottom: 0; }
+  .callout-info {
+    --callout-accent: var(--color-link-text);
+    --callout-bg: color-mix(in srgb, var(--color-link-blue) 8%, var(--color-page));
+    --callout-border: color-mix(in srgb, var(--color-link-blue) 24%, var(--color-hairline));
+  }
+  .callout-tip {
+    --callout-accent: #1d7a46;
+    --callout-bg: color-mix(in srgb, #2e9e5b 9%, var(--color-page));
+    --callout-border: color-mix(in srgb, #2e9e5b 26%, var(--color-hairline));
+  }
+  .callout-warning {
+    --callout-accent: #9a5b13;
+    --callout-bg: color-mix(in srgb, #e59c24 10%, var(--color-page));
+    --callout-border: color-mix(in srgb, #e59c24 28%, var(--color-hairline));
+  }
+  .callout-danger {
+    --callout-accent: var(--color-error-text);
+    --callout-bg: color-mix(in srgb, var(--color-marker-red) 9%, var(--color-page));
+    --callout-border: color-mix(in srgb, var(--color-marker-red) 28%, var(--color-hairline));
+  }
+  :global([data-theme='dark']) .callout-tip { --callout-accent: #6cd696; }
+  :global([data-theme='dark']) .callout-warning { --callout-accent: #f3c168; }
+</style>

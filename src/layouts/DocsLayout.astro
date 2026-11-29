@@ -2,7 +2,7 @@
 import BaseLayout from './BaseLayout.astro'
 import SiteHeader from '../components/SiteHeader.astro'
 import Icon from '../components/Icon.astro'
-import { renderSidebar, type MetaEntry } from '../lib/sidebar'
+import { renderSidebar, type MetaEntry, type MetaItem } from '../lib/sidebar'
 import { siteConfig } from '../site.config'
 
 interface Props {
@@ -12,9 +12,22 @@ interface Props {
   headings?: { depth: number; slug: string; text: string }[]
   home?: boolean
   protectedPage?: boolean
+  prev?: MetaItem
+  next?: MetaItem
+  editUrl?: string
 }
 
-const { title, description, sidebar, headings = [], home = false, protectedPage = false } = Astro.props
+const {
+  title,
+  description,
+  sidebar,
+  headings = [],
+  home = false,
+  protectedPage = false,
+  prev,
+  next,
+  editUrl,
+} = Astro.props
 const path = decodeURI(Astro.url.pathname).replace(/(?:\/index\.html)?\/$|\/index\.html$/, '') || '/'
 const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
 ---
@@ -44,9 +57,61 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
               <h1>{title}</h1>
               {description && <p class="document-description">{description}</p>}
             </div>
+
+            {tocHeadings.length > 0 && (
+              <details class="mobile-toc" data-pagefind-ignore>
+                <summary class="mobile-toc-summary">
+                  <span>本页目录</span>
+                  <Icon name="chevronDown" class="mobile-toc-icon" />
+                </summary>
+                <nav class="mobile-toc-nav" aria-label="本页目录">
+                  {tocHeadings.map(({ slug, text, depth }) => (
+                    <a class:list={['block-row toc-link', 'toc-depth-' + depth]} href={'#' + slug}>{text}</a>
+                  ))}
+                </nav>
+              </details>
+            )}
+
             <div class="prose">
               <slot />
             </div>
+
+            {(editUrl || prev || next) && (
+              <footer class="doc-footer" data-pagefind-ignore>
+                {editUrl && (
+                  <div class="doc-meta-actions">
+                    <a class="doc-edit-link" href={editUrl} target="_blank" rel="noreferrer">
+                      <Icon name="edit" />
+                      <span>在 GitHub 上编辑此页</span>
+                    </a>
+                  </div>
+                )}
+
+                {(prev || next) && (
+                  <nav class="doc-pagination" aria-label="上下篇导航">
+                    {prev ? (
+                      <a class="doc-pagination-link doc-pagination-prev" href={'/docs/' + prev.slug}>
+                        <span class="doc-pagination-label">
+                          <Icon name="arrowLeft" />
+                          上一篇
+                        </span>
+                        <strong class="doc-pagination-title">{prev.label}</strong>
+                      </a>
+                    ) : <span aria-hidden="true" />}
+
+                    {next ? (
+                      <a class="doc-pagination-link doc-pagination-next" href={'/docs/' + next.slug}>
+                        <span class="doc-pagination-label">
+                          下一篇
+                          <Icon name="arrow" />
+                        </span>
+                        <strong class="doc-pagination-title">{next.label}</strong>
+                      </a>
+                    ) : <span aria-hidden="true" />}
+                  </nav>
+                )}
+              </footer>
+            )}
           </>
         )}
       </article>
@@ -96,6 +161,7 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
     letter-spacing: 0.02em;
   }
   .sidebar-group + .sidebar-group { margin-top: var(--spacing-4); }
+  .sidebar-subgroup { margin-top: var(--spacing-4); }
   .sidebar-group-title {
     justify-content: space-between;
     width: 100%;
@@ -103,7 +169,7 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
     font-weight: 500;
     cursor: pointer;
   }
-  .sidebar-toggle-icon { width: 14px; height: 14px; flex: none; }
+  .sidebar-toggle-icon { width: 14px; height: 14px; flex: none; transition: rotate 150ms ease; }
   .sidebar-group-title[aria-expanded='false'] .sidebar-toggle-icon { rotate: -90deg; }
   .sidebar-items { padding-left: var(--spacing-12); }
   .sidebar-item[aria-current='page'], .sidebar-home[aria-current='page'] { font-weight: 600; }
@@ -113,8 +179,35 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
     margin-inline: auto;
     overflow-wrap: anywhere;
   }
-  .document-heading { margin-bottom: var(--spacing-48); }
+  .document-heading { margin-bottom: var(--spacing-32); }
   .document-description { margin-top: var(--spacing-8); color: var(--color-muted); font-size: var(--text-body-lg); }
+
+  .mobile-toc {
+    display: none;
+    margin-bottom: var(--spacing-24);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+  }
+  .mobile-toc-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--spacing-8) var(--spacing-12);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .mobile-toc-summary::-webkit-details-marker { display: none; }
+  .mobile-toc-icon { width: 14px; height: 14px; color: var(--color-muted); transition: rotate 150ms ease; }
+  .mobile-toc[open] .mobile-toc-icon { rotate: 180deg; }
+  .mobile-toc-nav {
+    padding: 0 var(--spacing-8) var(--spacing-8);
+    border-top: 1px solid var(--color-hairline);
+  }
+
   .prose { font-size: var(--text-body-lg); }
   .prose :is(p, ul, ol) { max-width: 80ch; }
   .prose > * { margin-block: 0 var(--spacing-16); }
@@ -137,6 +230,56 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
     border-radius: var(--radius);
     background: var(--color-paper) !important;
   }
+  .code-block {
+    margin-block: 0 var(--spacing-16);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    overflow: hidden;
+  }
+  .code-block-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-8);
+    padding: var(--spacing-4) var(--spacing-8) var(--spacing-4) var(--spacing-12);
+    border-bottom: 1px solid var(--color-hairline);
+    font-size: var(--text-label);
+    color: var(--color-muted);
+  }
+  .code-block-lang {
+    font-family: var(--font-mono);
+    text-transform: lowercase;
+    user-select: none;
+  }
+  .code-copy-button {
+    min-height: 26px;
+    padding: 2px var(--spacing-8);
+    font-size: var(--text-label);
+    color: var(--color-muted);
+  }
+  .code-copy-button:hover, .code-copy-button.is-copied { color: var(--color-ink); }
+  .code-block pre {
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .heading-anchor {
+    margin-left: var(--spacing-8);
+    color: var(--color-muted);
+    font-weight: 400;
+    text-decoration: none;
+    opacity: 0;
+    transition: opacity 150ms ease, color 150ms ease;
+  }
+  .prose :is(h2, h3, h4):hover .heading-anchor,
+  .heading-anchor:focus-visible,
+  .heading-anchor.is-copied {
+    opacity: 1;
+  }
+  .heading-anchor:hover, .heading-anchor.is-copied { color: var(--color-link-text); }
+
   [data-theme='dark'] .astro-code span { color: var(--shiki-dark) !important; }
   .prose-table { max-width: 100%; overflow-x: auto; }
   .prose table { border-collapse: collapse; min-width: 100%; font-size: var(--text-body); }
@@ -154,7 +297,58 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
   .prose :is(img, video, iframe) { max-width: 100%; border-radius: var(--radius); }
   .prose img { height: auto; }
 
+  .doc-footer {
+    margin-top: var(--spacing-48);
+    padding-top: var(--spacing-24);
+    border-top: 1px solid var(--color-hairline);
+  }
+  .doc-meta-actions {
+    margin-bottom: var(--spacing-24);
+  }
+  .doc-edit-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-muted);
+    font-size: 13px;
+    text-decoration: none;
+  }
+  .doc-edit-link:hover { color: var(--color-link-text); }
+  .doc-pagination {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-12);
+  }
+  .doc-pagination-link {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-4);
+    padding: var(--spacing-12) var(--spacing-16);
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--radius);
+    background: var(--color-paper);
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .doc-pagination-link:hover {
+    background: var(--color-hover-grey);
+    border-color: var(--color-active);
+  }
+  .doc-pagination-next { align-items: flex-end; text-align: right; }
+  .doc-pagination-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-4);
+    font-size: var(--text-label);
+    color: var(--color-muted);
+  }
+  .doc-pagination-title { font-size: var(--text-body); font-weight: 600; }
+
   .toc { display: none; }
+  .toc-link { font-size: var(--text-label); line-height: 1.4; color: var(--color-muted); }
+  .toc-depth-3 { padding-left: var(--spacing-16); }
+  .toc-depth-4 { padding-left: var(--spacing-24); }
   @media (min-width: 1280px) {
     .docs-shell.has-toc { grid-template-columns: 240px minmax(0, 1fr) minmax(152px, 13%); }
     .toc {
@@ -166,12 +360,10 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
       overflow-y: auto;
       padding: var(--spacing-64) var(--spacing-16) var(--spacing-24) var(--spacing-4);
     }
-    .toc-link { font-size: var(--text-label); line-height: 1.4; color: var(--color-muted); }
-    .toc-depth-3 { padding-left: var(--spacing-16); }
-    .toc-depth-4 { padding-left: var(--spacing-24); }
   }
   @media (max-width: 1279px) {
     .document-panel { padding-inline: var(--spacing-24); }
+    .mobile-toc { display: block; }
   }
   @media (max-width: 768px) {
     html:has(.sidebar.is-open) { overflow: hidden; }
@@ -192,6 +384,7 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
       background: var(--color-overlay);
     }
     .document-panel { padding-block: var(--spacing-32) var(--spacing-48); }
+    .doc-pagination { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
 
@@ -227,15 +420,129 @@ const tocHeadings = headings.filter(({ depth }) => depth >= 2 && depth <= 4)
   })
   document.querySelector('.skip-link')?.addEventListener('click', () => setSidebarOpen(false))
 
-  for (const button of document.querySelectorAll('.sidebar-group-title')) {
+  // Persist sidebar group collapsed state in sessionStorage while keeping active ancestor groups open
+  const COLLAPSED_KEY = 'sage:sidebar-collapsed'
+  function readCollapsedGroups(): Set<string> {
+    try {
+      const raw = sessionStorage.getItem(COLLAPSED_KEY)
+      const parsed = raw ? JSON.parse(raw) : []
+      return new Set(Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [])
+    } catch {
+      return new Set()
+    }
+  }
+  function saveCollapsedGroups(collapsed: Set<string>) {
+    try {
+      sessionStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsed]))
+    } catch {
+      // Ignore storage errors in restricted browsing modes.
+    }
+  }
+
+  const collapsedGroups = readCollapsedGroups()
+  for (const button of document.querySelectorAll<HTMLButtonElement>('.sidebar-group-title')) {
+    const groupId = button.dataset.group
+    const itemsId = button.getAttribute('aria-controls')
+    const items = itemsId ? document.getElementById(itemsId) : null
+    if (!groupId || !items) continue
+
+    const containsActive = Boolean(items.querySelector('[aria-current="page"]'))
+    if (collapsedGroups.has(groupId) && !containsActive) {
+      button.setAttribute('aria-expanded', 'false')
+      items.hidden = true
+    }
+
     button.addEventListener('click', () => {
-      const id = button.getAttribute('aria-controls')
-      const items = id ? document.getElementById(id) : null
-      if (!items) return
       const expanded = button.getAttribute('aria-expanded') === 'true'
       button.setAttribute('aria-expanded', String(!expanded))
       items.hidden = expanded
+      if (expanded) collapsedGroups.add(groupId)
+      else collapsedGroups.delete(groupId)
+      saveCollapsedGroups(collapsedGroups)
     })
+  }
+
+  // Close mobile TOC after jumping to a heading
+  const mobileToc = document.querySelector<HTMLDetailsElement>('.mobile-toc')
+  mobileToc?.addEventListener('click', (event) => {
+    if (event.target instanceof Element && event.target.closest('a')) {
+      mobileToc.open = false
+    }
+  })
+
+  // Code block language label and one-click copy button
+  async function copyText(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  for (const pre of document.querySelectorAll<HTMLPreElement>('.prose pre')) {
+    if (pre.parentElement?.classList.contains('code-block')) continue
+    const wrapper = document.createElement('div')
+    wrapper.className = 'code-block'
+
+    const header = document.createElement('div')
+    header.className = 'code-block-header'
+    header.setAttribute('data-pagefind-ignore', '')
+
+    const rawLang = (pre.dataset.language ?? '').trim()
+    const langLabel = document.createElement('span')
+    langLabel.className = 'code-block-lang'
+    langLabel.textContent = rawLang && rawLang !== 'plaintext' && rawLang !== 'text' ? rawLang : ''
+
+    const copyButton = document.createElement('button')
+    copyButton.type = 'button'
+    copyButton.className = 'ghost-button code-copy-button'
+    copyButton.textContent = '复制'
+    copyButton.setAttribute('aria-label', '复制代码')
+
+    let resetTimer: ReturnType<typeof setTimeout> | undefined
+    copyButton.addEventListener('click', async () => {
+      const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? ''
+      const ok = await copyText(code)
+      clearTimeout(resetTimer)
+      copyButton.textContent = ok ? '已复制' : '复制失败'
+      copyButton.classList.toggle('is-copied', ok)
+      resetTimer = setTimeout(() => {
+        copyButton.textContent = '复制'
+        copyButton.classList.remove('is-copied')
+      }, 1800)
+    })
+
+    header.append(langLabel, copyButton)
+    pre.replaceWith(wrapper)
+    wrapper.append(header, pre)
+  }
+
+  // Heading anchor copy links on h2-h4
+  for (const heading of document.querySelectorAll<HTMLElement>('.prose :is(h2, h3, h4)[id]')) {
+    if (heading.querySelector('.heading-anchor')) continue
+    const anchor = document.createElement('a')
+    anchor.className = 'heading-anchor'
+    anchor.href = '#' + heading.id
+    anchor.textContent = '#'
+    anchor.setAttribute('aria-label', `复制「${heading.textContent?.trim() ?? ''}」章节链接`)
+    anchor.setAttribute('data-pagefind-ignore', '')
+
+    let resetTimer: ReturnType<typeof setTimeout> | undefined
+    anchor.addEventListener('click', async () => {
+      const url = new URL('#' + heading.id, location.href).href
+      const ok = await copyText(url)
+      if (!ok) return
+      clearTimeout(resetTimer)
+      anchor.textContent = '✓'
+      anchor.classList.add('is-copied')
+      resetTimer = setTimeout(() => {
+        anchor.textContent = '#'
+        anchor.classList.remove('is-copied')
+      }, 1500)
+    })
+
+    heading.append(anchor)
   }
 
   const toc = document.querySelector<HTMLElement>('.toc')

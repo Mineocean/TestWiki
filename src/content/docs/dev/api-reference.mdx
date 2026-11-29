@@ -45,7 +45,7 @@ interface MetaItem {
 interface MetaGroup {
   label: string        // 分组标题
   slug?: string        // 可选，用作 DOM id；缺省从 label 生成
-  items: MetaItem[]    // 分组下的子项
+  items: MetaEntry[]   // 分组下的子项，支持多级嵌套分组
 }
 
 type MetaEntry = MetaItem | MetaGroup
@@ -76,6 +76,17 @@ protected: false # 可选，设为 true 时构建期自动加密并排除出搜�
 | 变量 | 用途 |
 |------|------|
 | `STATICRYPT_PASSWORD` | 加密标记为 `protected: true` 文档的密码，存在受保护文档时构建必填（`.env` 或 CI secret） |
+| `SITE_URL` | 可选，用于生成 Canonical URL、OpenGraph 地址和 `sitemap.xml`（Cloudflare Pages 上默认回退至 `CF_PAGES_URL`） |
+
+---
+
+## 内置组件
+
+在 `.mdx` 文档中可直接使用 `<Callout>` 提示块（无需手动 `import`），支持 `info`、`tip`、`warning`、`danger` 四种类型：
+
+<Callout type="tip" title="写作提示">
+  给代码块标注语言名称后，页面会自动显示语言标签并提供一键复制按钮；悬停正文标题可快速复制章节锚点链接。
+</Callout>
 
 ---
 
